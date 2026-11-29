@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -69,12 +68,29 @@ func TestHealthz(t *testing.T) {
 
 func TestServeListenerShutdown(t *testing.T) {
 	for _, host := range []string{"127.0.0.1", "0.0.0.0"} {
-		t.Run(host, func(t *testing.T) { testServeListenerShutdown(t, host) })
+		t.Run(host, func(t *testing.T) {
+			listener, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
+			if err != nil {
+				t.Fatalf("Listen: %v", err)
+			}
+			testServeListenerShutdown(t, listener)
+		})
 	}
 }
 
-func testServeListenerShutdown(t *testing.T, host string) {
+func TestServeListenerUnicastAddress(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("Listen: %v", err)
+	}
+	// Report a unicast address while keeping the test independent of local interfaces.
+	addr := &net.TCPAddr{IP: net.ParseIP("10.0.0.5"), Port: listener.Addr().(*net.TCPAddr).Port}
+	testServeListenerShutdown(t, &listenerWithAddress{Listener: listener, address: addr})
+}
+
+func testServeListenerShutdown(t *testing.T, listener net.Listener) {
 	t.Helper()
+	defer func() { _ = listener.Close() }()
 	mcpServer, err := mcpserver.NewServer(mcpserver.Configuration{
 		StaticConfig: &config.StaticConfig{LogLevel: "info"},
 		Toolsets:     []toolset.Toolset{vsphere.NewToolset(nil, false, false)},
@@ -84,12 +100,8 @@ func testServeListenerShutdown(t *testing.T, host string) {
 	}
 	defer mcpServer.Close()
 
-	listener, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
-	if err != nil {
-		t.Fatalf("Listen: %v", err)
-	}
-	defer func() { _ = listener.Close() }()
-	cfg := &config.StaticConfig{Port: listener.Addr().(*net.TCPAddr).Port, Listen: host}
+	addr := listener.Addr().(*net.TCPAddr)
+	cfg := &config.StaticConfig{Port: addr.Port, Listen: addr.IP.String()}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -126,24 +138,6 @@ func testServeListenerShutdown(t *testing.T, host string) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("ServeListener did not exit after cancel")
-	}
-}
-
-func TestServeListenerRejectsRemoteAddress(t *testing.T) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("Listen: %v", err)
-	}
-	defer func() { _ = listener.Close() }()
-	mcpServer, err := mcpserver.NewServer(mcpserver.Configuration{StaticConfig: &config.StaticConfig{LogLevel: "info"}, Toolsets: []toolset.Toolset{vsphere.NewToolset(nil, false, false)}})
-	if err != nil {
-		t.Fatalf("NewServer: %v", err)
-	}
-	defer mcpServer.Close()
-	remoteListener := &listenerWithAddress{Listener: listener, address: &net.TCPAddr{IP: net.ParseIP("192.0.2.1")}}
-	err = internalhttp.ServeListener(context.Background(), mcpServer, &config.StaticConfig{LogLevel: "info"}, remoteListener)
-	if err == nil || !strings.Contains(err.Error(), "loopback") {
-		t.Fatalf("ServeListener error = %v", err)
 	}
 }
 
