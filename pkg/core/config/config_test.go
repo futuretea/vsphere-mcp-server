@@ -50,6 +50,9 @@ func TestValidate(t *testing.T) {
 		{name: "IPv4 loopback", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "127.0.0.1"}},
 		{name: "IPv6 loopback", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "::1"}},
 		{name: "localhost", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "localhost"}},
+		{name: "IPv4 unicast", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "10.0.0.5"}},
+		{name: "IPv6 unicast", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "2001:db8::5"}},
+		{name: "hostname", cfg: config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "mcp.example.test"}},
 		{
 			name:    "bad port",
 			cfg:     config.StaticConfig{Port: 70000, LogLevel: "info", Listen: "127.0.0.1"},
@@ -64,11 +67,6 @@ func TestValidate(t *testing.T) {
 			name:    "bad log level",
 			cfg:     config.StaticConfig{Port: 0, LogLevel: "nope", Listen: "127.0.0.1"},
 			wantSub: "invalid log_level",
-		},
-		{
-			name:    "remote HTTP listener",
-			cfg:     config.StaticConfig{Port: 8080, LogLevel: "info", Listen: "192.0.2.1"},
-			wantSub: "must be a loopback",
 		},
 	}
 

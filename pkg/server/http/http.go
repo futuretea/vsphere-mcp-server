@@ -59,9 +59,6 @@ func ServeListener(ctx context.Context, mcpServer *mcpserver.Server, staticConfi
 	if listener == nil {
 		return errors.New("listener is required")
 	}
-	if !isAllowedListener(listener) {
-		return errors.New("listener must use a loopback or unspecified address while HTTP transports have no authentication")
-	}
 
 	httpServer := &http.Server{
 		Addr:              listener.Addr().String(),
@@ -73,11 +70,6 @@ func ServeListener(ctx context.Context, mcpServer *mcpserver.Server, staticConfi
 	handler := NewHandler(mcpServer, httpServer, staticConfig.SSEBaseURL)
 	httpServer.Handler = RequestMiddleware(handler)
 	return runServer(ctx, httpServer, handler, listener)
-}
-
-func isAllowedListener(listener net.Listener) bool {
-	address, ok := listener.Addr().(*net.TCPAddr)
-	return ok && (address.IP.IsLoopback() || address.IP.IsUnspecified())
 }
 
 func runServer(ctx context.Context, httpServer *http.Server, handler *Handler, listener net.Listener) error {

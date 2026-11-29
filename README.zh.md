@@ -103,13 +103,14 @@ Cursor / Claude Desktop 配置示例：
 curl -s http://127.0.0.1:8080/healthz
 ```
 
-默认监听地址为 `127.0.0.1`。如需监听所有网络接口：
+直接运行时，程序默认监听 `127.0.0.1`。可通过 `--listen`、环境变量 `MCP_LISTEN` 或 YAML 中的
+`listen` 指定本机 IP 地址或主机名。例如，服务器有 `10.0.0.5` 这个地址时，可以这样启动：
 
 ```bash
-./bin/vsphere-mcp-server mcp --config config.example.yaml --port 8080 --listen 0.0.0.0
+./bin/vsphere-mcp-server mcp --config config.example.yaml --port 8080 --listen 10.0.0.5
 ```
 
-客户端 URL 应使用服务器可访问的 IP 或主机名，不要使用 `0.0.0.0`。
+使用 `0.0.0.0` 可监听所有 IPv4 接口。客户端应使用自己能访问的服务器 IP 地址或主机名连接。
 HTTP / SSE **无鉴权、无 TLS**。若要对外暴露，请在前面放置带鉴权和 TLS 的反向代理。
 
 客户端配置示例：
@@ -149,10 +150,11 @@ make docker
 docker run -i --rm -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:v0.1.0 --config /etc/vsphere-mcp/config.yaml
 
 # 使用本地构建镜像运行 HTTP / SSE
-docker run --rm -p 127.0.0.1:8080:8080 -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:dev --config /etc/vsphere-mcp/config.yaml --port 8080 --listen 0.0.0.0
+docker run --rm -p 127.0.0.1:8080:8080 -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:dev --config /etc/vsphere-mcp/config.yaml --port 8080
 ```
 
-HTTP 示例在容器内监听所有网络接口，并将端口发布到主机的 loopback 地址。
+镜像设置了 `MCP_LISTEN=0.0.0.0`，优先于挂载的 YAML 文件中的 `listen`。
+可通过 `docker run -e MCP_LISTEN=...` 或 `--listen` 覆盖。上例只将端口发布到宿主机的回环地址。
 
 ## 发布
 
@@ -172,7 +174,7 @@ HTTP 示例在容器内监听所有网络接口，并将端口发布到主机的
 |------|------|------|
 | `MCP_LOG_LEVEL` | 日志级别 | `info` |
 | `MCP_PORT` | HTTP 端口（`0` = stdio） | `0` |
-| `MCP_LISTEN` | HTTP 监听地址 | `127.0.0.1` |
+| `MCP_LISTEN` | HTTP 监听地址 | `127.0.0.1`（直接运行），`0.0.0.0`（Docker 镜像） |
 | `MCP_SSE_BASE_URL` | 对外 SSE base URL | `""` |
 | `MCP_VSPHERE_ENDPOINT` | ESXi 或 vCenter HTTPS 地址 | 未设置 |
 | `MCP_VSPHERE_USERNAME` | 只读目标用户名 | 未设置 |

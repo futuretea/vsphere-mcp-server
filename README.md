@@ -103,13 +103,14 @@ Cursor / Claude Desktop style config:
 curl -s http://127.0.0.1:8080/healthz
 ```
 
-The default listen host is `127.0.0.1`. To listen on all interfaces:
+The binary listens on `127.0.0.1` by default. Set `--listen`, `MCP_LISTEN`, or the YAML
+`listen` field to a local IP address or hostname. For example, on a server with the address `10.0.0.5`:
 
 ```bash
-./bin/vsphere-mcp-server mcp --config config.example.yaml --port 8080 --listen 0.0.0.0
+./bin/vsphere-mcp-server mcp --config config.example.yaml --port 8080 --listen 10.0.0.5
 ```
 
-Clients should use the server's reachable IP or hostname in the URL, not `0.0.0.0`.
+Use `0.0.0.0` to bind all IPv4 interfaces. Clients connect using the server's reachable IP or hostname.
 HTTP / SSE have **no auth and no TLS**. Put an authenticated TLS reverse proxy in front if you expose the port.
 
 Client config example:
@@ -149,10 +150,11 @@ make docker
 docker run -i --rm -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:v0.1.0 --config /etc/vsphere-mcp/config.yaml
 
 # HTTP / SSE using the locally built image
-docker run --rm -p 127.0.0.1:8080:8080 -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:dev --config /etc/vsphere-mcp/config.yaml --port 8080 --listen 0.0.0.0
+docker run --rm -p 127.0.0.1:8080:8080 -v /absolute/path/to/config.yaml:/etc/vsphere-mcp/config.yaml:ro ghcr.io/futuretea/vsphere-mcp-server:dev --config /etc/vsphere-mcp/config.yaml --port 8080
 ```
 
-The HTTP example listens on all interfaces inside the container and publishes the port on the host loopback address.
+The image sets `MCP_LISTEN=0.0.0.0`, which takes precedence over `listen` in a mounted YAML file.
+Override it with `docker run -e MCP_LISTEN=...` or `--listen`. The example publishes the port only on the host's loopback address.
 
 ## Releases
 
@@ -179,7 +181,7 @@ Priority: **flags > environment variables > config file > defaults**.
 |----------|-------------|---------|
 | `MCP_LOG_LEVEL` | Log level | `info` |
 | `MCP_PORT` | HTTP port (`0` = stdio) | `0` |
-| `MCP_LISTEN` | HTTP listen host | `127.0.0.1` |
+| `MCP_LISTEN` | HTTP listen host | `127.0.0.1` (binary), `0.0.0.0` (Docker image) |
 | `MCP_SSE_BASE_URL` | Public SSE base URL | `""` |
 | `MCP_VSPHERE_ENDPOINT` | ESXi or vCenter HTTPS endpoint | unset |
 | `MCP_VSPHERE_USERNAME` | Read-only target username | unset |

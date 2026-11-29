@@ -23,6 +23,8 @@ RUN CGO_ENABLED=0 go build \
 
 FROM alpine:3.22 AS runtime
 
+ENV MCP_LISTEN=0.0.0.0
+
 RUN apk add --no-cache ca-certificates \
     && addgroup -S mcp \
     && adduser -S -G mcp mcp
